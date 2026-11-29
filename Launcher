@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eaglium Launcher</title>
+<style>
+:root{--bg:#12161c;--panel:#1a2029;--line:#262f3b;--text:#e6edf3;--muted:#8b97a6;--accent:#4a9d5b;--accent-h:#5bb06b;--danger:#c0584f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:232px 1fr;height:100%;height:100dvh}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px;padding-top:calc(16px + env(safe-area-inset-top));min-height:0}
+.account{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px}
+.avatar{width:34px;height:34px;border-radius:6px;background:#2a3440;image-rendering:pixelated;flex:none}
+.account b{display:block;font-size:14px}
+.account small{color:var(--muted);font-size:12px}
+nav{margin-top:14px;display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:10px 10px;border-radius:8px;text-align:left;color:var(--muted);cursor:pointer;min-height:44px}
+nav button:hover{background:#222a35;color:var(--text)}
+nav button[aria-current="page"]{background:#243040;color:var(--text)}
+nav .ico{width:18px;height:18px;flex:none;border-radius:4px;background:#2c3644}
+nav button[aria-current="page"] .ico{background:var(--accent)}
+.spacer{flex:1}
+main{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.view{display:none;flex:1;min-height:0;padding:28px 32px;padding-top:calc(28px + env(safe-area-inset-top));overflow:auto}
+.view.on{display:flex;flex-direction:column}
+h1{font-size:22px;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row span{color:var(--text)}
+.row small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.btn{background:#242d3a;border:1px solid #303b4a;border-radius:9px;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn:hover{background:#2b3645}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--accent-h)}
+.btn.danger{color:#f0b1ab}
+.play-bar{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:24px}
+.play-bar .meta small{display:block;color:var(--muted);font-size:12px}
+.play{min-width:180px;min-height:52px;font-size:16px;letter-spacing:.04em}
+.news{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.news .card h2{font-size:15px;margin:0 0 6px}
+.news .card p{margin:0;color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.skin{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+@media (max-width:640px){.skin{grid-template-columns:1fr}}
+.preview{background:#0e1319;border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.preview canvas{width:160px;height:320px;image-rendering:pixelated}
+.toggles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.seg{display:inline-flex;border:1px solid #303b4a;border-radius:9px;overflow:hidden}
+.seg button{background:none;border:0;padding:8px 14px;min-height:40px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:#2b3645;color:var(--text)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.note{color:var(--muted);font-size:13px;margin:14px 0 0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+input[type=text]{background:#0e1319;border:1px solid #303b4a;border-radius:8px;padding:9px 12px;min-height:40px;width:100%;max-width:280px}
+#game{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;display:none;z-index:50}
+body.playing #app{display:none}
+body.playing #game{display:block}
+@media (max-width:640px){
+  #app{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  aside{order:2;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  .account,.spacer{display:none}
+  nav{flex-direction:row;margin:0;width:100%;justify-content:space-around}
+  nav button{flex-direction:column;gap:4px;font-size:12px;padding:6px 4px;min-width:0;justify-content:center}
+  nav .ico{width:20px;height:20px}
+  .view{padding:20px 18px;padding-top:calc(20px + env(safe-area-inset-top))}
+  .play{min-width:140px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="account">
+      <canvas class="avatar" id="miniAvatar" width="8" height="8" aria-hidden="true"></canvas>
+      <div><b id="accountName">Player</b><small>Local account</small></div>
+    </div>
+    <nav aria-label="Launcher sections">
+      <button data-view="news" aria-current="page"><span class="ico"></span>News</button>
+      <button data-view="play"><span class="ico"></span>Game</button>
+      <button data-view="skins"><span class="ico"></span>Wardrobe</button>
+      <button data-view="settings"><span class="ico"></span>Settings</button>
+    </nav>
+    <div class="spacer"></div>
+  </aside>
+
+  <main>
+    <section class="view on" id="view-news">
+      <h1>News</h1>
+      <p class="sub">Updates for the mobile build</p>
+      <div class="news">
+        <article class="card"><span class="tag">Beta 2 r2</span><h2>Custom button layout</h2><p>Move the joystick and action buttons where you want them, then save.</p></article>
+        <article class="card"><span class="tag">Beta 2</span><h2>Settings backup</h2><p>Download your settings and cape as a file, and import them on another device.</p></article>
+        <article class="card"><span class="tag">Beta 1</span><h2>Touch controls</h2><p>Joystick, look-by-drag, and action buttons for phones and tablets.</p></article>
+      </div>
+    </section>
+
+    <section class="view" id="view-play">
+      <h1>Game</h1>
+      <p class="sub">Eaglercraft 1.19.4 Mobile</p>
+      <div class="card">
+        <div class="row"><span>Open fullscreen<small>Requests fullscreen where the browser allows it</small></span><input type="checkbox" id="setFullscreen" checked></div>
+      </div>
+      <div class="play-bar">
+        <div class="meta"><b>Version 1.19.4</b><small>Mobile Beta 2 r2</small></div>
+        <button class="btn primary play" id="playBtn">Play</button>
+      </div>
+    </section>
+
+    <section class="view" id="view-skins">
+      <h1>Wardrobe</h1>
+      <p class="sub">Preview your skin. Upload a 64×64 or 64×32 PNG.</p>
+      <div class="skin">
+        <div class="preview">
+          <canvas id="skinCanvas" width="16" height="32" aria-label="Skin preview"></canvas>
+          <div class="seg" role="group" aria-label="Side">
+            <button id="viewFront" aria-pressed="true">Front</button>
+            <button id="viewBack" aria-pressed="false">Back</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="row"><span>Show outer layer<small>Hat, sleeves, and jacket details</small></span><input type="checkbox" id="setOverlay" checked></div>
+            <div class="row"><span>Skin file<small id="skinStatus">Using the default skin</small></span>
+              <div class="actions" style="margin:0">
+                <label class="btn" style="position:relative;overflow:hidden">Upload<input type="file" id="skinFile" accept="image/png" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+                <button class="btn danger" id="skinClear">Remove</button>
+              </div>
+            </div>
+            <div class="row"><span>Display name<small>Shown in the launcher</small></span><input type="text" id="nameInput" maxlength="16" placeholder="Player"></div>
+          </div>
+          <p class="note">The preview is flat, not 3D. A rotatable 3D model is planned for a later release.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <h1>Settings</h1>
+      <p class="sub">Launcher preferences</p>
+      <div class="card">
+        <div class="row"><span>Game address<small>Where the game files are hosted. Leave empty to use the game in this folder.</small></span><input type="text" id="gameAddr" placeholder="https://yourname.github.io/eagium/" inputmode="url" autocomplete="off"></div>
+        <p class="note" id="addrStatus" role="status"></p>
+        <div class="row"><span>Clear launcher data<small>Removes your name, skin, and launcher preferences on this device. Game settings are kept.</small></span><button class="btn danger" id="clearData">Clear</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<iframe id="game" title="Eaglercraft game" allow="fullscreen; gamepad; autoplay" src="about:blank"></iframe>
+
+<script>
+(function(){
+  "use strict";
+  var GAME_FILE="Eaglercraft_1_19_4_Mobile_Beta2_r3.html";
+  var KEY="eagliumLauncher_v1";
+  var prefs={fullscreen:true,name:"Player",overlay:true,skin:"",gameBase:""};
+  try{ var saved=JSON.parse(localStorage.getItem(KEY)||"{}"); for(var k in prefs){ if(typeof saved[k]===typeof prefs[k]) prefs[k]=saved[k]; } }catch(e){}
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(prefs)); }catch(e){} }
+  function $(id){ return document.getElementById(id); }
+
+  var navBtns=document.querySelectorAll("nav button");
+  function show(view){
+    var views=document.querySelectorAll(".view");
+    for(var i=0;i<views.length;i++) views[i].classList.toggle("on",views[i].id==="view-"+view);
+    for(var j=0;j<navBtns.length;j++) navBtns[j].setAttribute("aria-current",navBtns[j].dataset.view===view?"page":"false");
+  }
+  for(var i=0;i<navBtns.length;i++) navBtns[i].addEventListener("click",function(){ show(this.dataset.view); });
+
+  /* ---- Skin preview: flat front or back, with optional outer layer ---- */
+  var skinImg=null;
+  var canvas=$("skinCanvas"), ctx=canvas.getContext("2d");
+  var side="front";
+  function part(sx,sy,w,h,dx,dy){ ctx.drawImage(skinImg,sx,sy,w,h,dx,dy,w,h); }
+  function drawSkin(){
+    ctx.imageSmoothingEnabled=false;
+    ctx.clearRect(0,0,16,32);
+    if(!skinImg){ return; }
+    var over=prefs.overlay && skinImg.height===64;
+    if(side==="front"){
+      part(8,8,8,8,4,0); if(over) part(40,8,8,8,4,0);
+      part(20,20,8,12,4,8); if(over) part(20,36,8,12,4,8);
+      part(44,20,4,12,0,8); if(over) part(44,36,4,12,0,8);
+      part(36,52,4,12,12,8); if(over) part(52,52,4,12,12,8);
+      part(4,20,4,12,4,20); if(over) part(4,36,4,12,4,20);
+      part(20,52,4,12,8,20); if(over) part(4,52,4,12,8,20);
+    } else {
+      part(24,8,8,8,4,0); if(over) part(56,8,8,8,4,0);
+      part(32,20,8,12,4,8); if(over) part(32,36,8,12,4,8);
+      part(52,20,4,12,12,8); if(over) part(60,36,4,12,12,8);
+      part(44,52,4,12,0,8); if(over) part(60,52,4,12,0,8);
+      part(12,20,4,12,8,20); if(over) part(12,36,4,12,8,20);
+      part(28,52,4,12,4,20); if(over) part(12,52,4,12,4,20);
+    }
+    drawMini();
+  }
+  function drawMini(){
+    var m=$("miniAvatar").getContext("2d");
+    m.imageSmoothingEnabled=false; m.clearRect(0,0,8,8);
+    if(skinImg){ m.drawImage(skinImg,8,8,8,8,0,0,8,8); }
+  }
+  function setSide(s){
+    side=s;
+    $("viewFront").setAttribute("aria-pressed",s==="front"?"true":"false");
+    $("viewBack").setAttribute("aria-pressed",s==="back"?"true":"false");
+    drawSkin();
+  }
+  $("viewFront").addEventListener("click",function(){ setSide("front"); });
+  $("viewBack").addEventListener("click",function(){ setSide("back"); });
+
+  function loadSkin(dataUrl,label){
+    var img=new Image();
+    img.onload=function(){
+      if(img.width!==64||(img.height!==64&&img.height!==32)){
+        $("skinStatus").textContent="Skin must be 64×64 or 64×32 pixels.";
+        return;
+      }
+      skinImg=img; drawSkin();
+      $("skinStatus").textContent=label;
+    };
+    img.onerror=function(){ $("skinStatus").textContent="That file could not be read."; };
+    img.src=dataUrl;
+  }
+  if(prefs.skin){ loadSkin(prefs.skin,"Saved skin"); }
+  $("skinFile").addEventListener("change",function(e){
+    var f=e.target.files&&e.target.files[0]; e.target.value="";
+    if(!f) return;
+    if(f.type!=="image/png"){ $("skinStatus").textContent="Choose a PNG file."; return; }
+    if(f.size>64*1024){ $("skinStatus").textContent="That skin file is too large."; return; }
+    var r=new FileReader();
+    r.onload=function(){ prefs.skin=String(r.result); save(); loadSkin(prefs.skin,"Uploaded skin"); };
+    r.onerror=function(){ $("skinStatus").textContent="That file could not be read."; };
+    r.readAsDataURL(f);
+  });
+  $("skinClear").addEventListener("click",function(){
+    prefs.skin=""; save(); skinImg=null; drawSkin();
+    $("skinStatus").textContent="Using the default skin";
+  });
+  $("setOverlay").checked=prefs.overlay;
+  $("setOverlay").addEventListener("change",function(){ prefs.overlay=this.checked; save(); drawSkin(); });
+
+  /* ---- Name ---- */
+  function showName(){ $("accountName").textContent=prefs.name||"Player"; }
+  $("nameInput").value=prefs.name==="Player"?"":prefs.name;
+  $("nameInput").addEventListener("change",function(){
+    var v=this.value.replace(/^\s+|\s+$/g,"").slice(0,16);
+    prefs.name=v||"Player"; save(); showName();
+  });
+  showName();
+
+  /* ---- Game settings and launch ---- */
+  $("setFullscreen").checked=prefs.fullscreen;
+  $("setFullscreen").addEventListener("change",function(){ prefs.fullscreen=this.checked; save(); });
+
+  $("clearData").addEventListener("click",function(){
+    if(!confirm("Remove your name, skin, and launcher preferences from this device?")) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    prefs={fullscreen:true,name:"Player",overlay:true,skin:"",gameBase:""};
+    skinImg=null; drawSkin(); showName();
+    $("setFullscreen").checked=true; $("setOverlay").checked=true; $("nameInput").value="";
+    $("skinStatus").textContent="Using the default skin";
+  });
+
+  /* ---- Game address: empty means the game file in this folder; otherwise a http(s) folder ---- */
+  $("gameAddr").value=prefs.gameBase||"";
+  $("gameAddr").addEventListener("change",function(){
+    var v=this.value.replace(/^\s+|\s+$/g,"");
+    if(v && !/^https:\/\//i.test(v) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(v)){
+      $("addrStatus").textContent="Use an https:// address, for example https://yourname.github.io/eagium/";
+      return;
+    }
+    prefs.gameBase=v; save();
+    $("addrStatus").textContent=v?"Game address saved.":"Using the game in this folder.";
+  });
+  function gameUrl(){
+    var base=(prefs.gameBase||"").replace(/^\s+|\s+$/g,"");
+    if(!base) return GAME_FILE;
+    if(base.charAt(base.length-1)!=="/") base+="/";
+    return base+GAME_FILE;
+  }
+
+  function launch(){
+    var frame=$("game");
+    if(prefs.fullscreen){
+      var de=document.documentElement;
+      if(de.requestFullscreen){ try{ var p=de.requestFullscreen(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+    }
+    var url=gameUrl();
+    if(frame.getAttribute("src")!==url) frame.setAttribute("src",url);
+    document.body.classList.add("playing");
+  }
+  $("playBtn").addEventListener("click",launch);
+})();
+</script>
+</body>
+</html>
